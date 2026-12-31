@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>SymphonyLoader</AssemblyName>
+    <RootNamespace>SymphonyLoader</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <DebugType>none</DebugType>
+    <!-- Ссылки на DLL игры: -p:GameDir=<папка игры> -->
+    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Hollow Knight Silksong</GameDir>
+    <Managed>$(GameDir)/Hollow Knight Silksong_Data/Managed</Managed>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="BepInEx"><HintPath>$(GameDir)/BepInEx/core/BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(GameDir)/BepInEx/core/0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(Managed)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AudioModule"><HintPath>$(Managed)/UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(Managed)/UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(Managed)/UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AssetBundleModule"><HintPath>$(Managed)/UnityEngine.AssetBundleModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(Managed)/UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.Physics2DModule"><HintPath>$(Managed)/UnityEngine.Physics2DModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(Managed)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(Managed)/UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="PlayMaker"><HintPath>$(Managed)/PlayMaker.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="TeamCherry.TK2D"><HintPath>$(Managed)/TeamCherry.TK2D.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="TeamCherry.SharedUtils"><HintPath>$(Managed)/TeamCherry.SharedUtils.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="TeamCherry.NestedFadeGroup"><HintPath>$(Managed)/TeamCherry.NestedFadeGroup.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="TeamCherry.Localization"><HintPath>$(Managed)/TeamCherry.Localization.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.Mathematics"><HintPath>$(Managed)/Unity.Mathematics.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Комнаты мода вшиваются в DLL, если файл symphony_rooms лежит рядом с этим проектом (RoomsBundle.cs).
+         Нет файла: DLL собирается без копии и берёт комнаты только из файла рядом с собой. -->
+    <EmbeddedResource Include="symphony_rooms" LogicalName="symphony_rooms" Condition="Exists('symphony_rooms')" />
+    <!-- Картинки окна снаряжения одним файлом (LoadoutPack.cs). Нет файла: мод вырезает картинки из игры, как раньше. -->
+    <EmbeddedResource Include="symphony_icons" LogicalName="symphony_icons" Condition="Exists('symphony_icons')" />
+    <!-- Узоры, медальоны и отметки окошек у двери и у статуи (PickWindow.cs) -->
+    <EmbeddedResource Include="symphony_windows" LogicalName="symphony_windows" Condition="Exists('symphony_windows')" />
+    <!-- вид скамейки и лужи (Tools/pack_room_art.py), вериги дверей (Tools/pack_door_binds.py) -->
+    <EmbeddedResource Include="symphony_room_art" LogicalName="symphony_room_art" Condition="Exists('symphony_room_art')" />
+    <!-- рычажок у статуй Зала (Tools/pack_lever_art.py) -->
+    <EmbeddedResource Include="symphony_lever_art" LogicalName="symphony_lever_art" Condition="Exists('symphony_lever_art')" />
+    <!-- дом Хорнет с зеркалом (Tools/pack_home_art.py) -->
+    <EmbeddedResource Include="symphony_home_art" LogicalName="symphony_home_art" Condition="Exists('symphony_home_art')" />
+  </ItemGroup>
+</Project>
