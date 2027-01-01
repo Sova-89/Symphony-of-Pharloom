@@ -5320,6 +5320,9 @@ namespace SymphonyLoader
             goto L_d19a;
             L_d17e:;
             if (!((Transform)v4.Current).gameObject.activeSelf) goto L_d19a;
+            // тело появляется раньше, чем игра убирает саму мать, поэтому считаем только живых: после общего удара
+            // в комнате ещё обе, сигнала о победе не было, и бой кончался по запасному сроку в 15 с
+            if (!((Transform)v4.Current).TryGetComponent<HealthManager>(out var mother) || mother.hp <= 0) goto L_d19a;
             v2 = (v2 + 1);
             L_d19a:;
             if (v4.MoveNext()) goto L_d17e;
@@ -5331,7 +5334,7 @@ namespace SymphonyLoader
             L_d1b9:;
             }
             L_d1ba:;
-            if (v2 <= 1) goto L_d1c0;
+            if (v2 == 0) goto L_d1c0;
             return false;
             L_d1c0:;
             v3 = new CustomLogicFsm(fsm, waitForBossDeathAnim, true);

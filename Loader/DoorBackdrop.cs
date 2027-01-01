@@ -186,6 +186,24 @@ namespace SymphonyLoader
             new Vector2(132f, 21.5f), new Vector2(134f, 21.5f), new Vector2(134f, 32f),
         };
 
+        // Глыба под четвёртой дверью: справа заливка идёт под нарисованным шёлком, ступенек пола (RoomGround.cs) не видно
+        static readonly Vector2[] GroundRight =
+        {
+            new Vector2(139f, 32f), new Vector2(139f, 22f), new Vector2(141f, 22f), new Vector2(142f, 21.5f), new Vector2(144f, 19.7f),
+            new Vector2(146f, 18.4f), new Vector2(148f, 17.6f), new Vector2(150f, 15.8f), new Vector2(151.5f, 14.6f), new Vector2(154f, 14f),
+            new Vector2(156f, 13.4f), new Vector2(158f, 12.7f), new Vector2(160f, 12.7f), new Vector2(163f, 13f), new Vector2(164f, 17f),
+            new Vector2(165.3f, 22f), new Vector2(167f, 27f), new Vector2(168.5f, 29.4f), new Vector2(166f, 30.8f), new Vector2(163f, 32f),
+            new Vector2(160f, 33f), new Vector2(158f, 33.5f), new Vector2(158f, 32f),
+        };
+
+        // Низ слева с проходом к выходу (ExitPath.cs): заливка уходит за левый край камеры (62), чтобы свет не упирался в чёрную стену
+        static readonly Vector2[] GroundPassage =
+        {
+            new Vector2(40f, 0f), new Vector2(96f, 0f), new Vector2(96f, 13f), new Vector2(44f, 13f), new Vector2(44f, 18.4f), new Vector2(70f, 18.4f),
+            new Vector2(78f, 18.2f), new Vector2(85f, 18.9f), new Vector2(87.5f, 19.5f), new Vector2(92f, 18.3f), new Vector2(93.5f, 17.6f),
+            new Vector2(96f, 17.9f), new Vector2(96f, 32f), new Vector2(40f, 32f),
+        };
+
         // Что заливать у этого коллайдера; null: ничего
         internal static Vector2[] GroundShape(Vector2[] p)
         {
@@ -198,6 +216,9 @@ namespace SymphonyLoader
             if (Mathf.Abs(lo.y - 18f) < 0.5f && Mathf.Abs(lo.x - 96f) < 0.5f) return GroundArch;
             if (Mathf.Abs(lo.y - 43f) < 0.5f && Mathf.Abs(lo.x - 96f) < 0.5f) return GroundVault;
             if (Mathf.Abs(lo.y - 40.7f) < 0.5f && Mathf.Abs(lo.x - 68.3f) < 0.5f) return GroundLeft;   // контур уже новый (RoomGround.cs)
+            if (Mathf.Abs(lo.y - 12.7f) < 0.5f && Mathf.Abs(lo.x - 139f) < 0.5f) return GroundRight;   // контур уже новый (RoomGround.cs)
+            if (Mathf.Abs(lo.y) < 0.5f && Mathf.Abs(lo.x - 64f) < 0.5f && Mathf.Abs(hi.x - 96f) < 0.5f) return GroundPassage;
+            if (lo.y < 1f && lo.x > 37f && hi.x < 64.5f) return null;                       // столбы левее стены: их место занимает GroundPassage
             return p;
         }
 

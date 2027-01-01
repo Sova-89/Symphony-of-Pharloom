@@ -29,10 +29,37 @@ namespace SymphonyLoader
             return runDiffs != null && seqIndex >= 0 && seqIndex < runDiffs.Length ? runDiffs[seqIndex] : 0;
         }
 
+        bool againNow;         // после смерти бой начинается заново: до загрузки комнаты время держим обычным (FastEntry.cs)
+        bool noMark;           // другой мод поменял босса: за этот бой у статуи отметку не ставить (Difficulty.cs)
+
+        /// Спрашивает другой мод: начать заново прямо сейчас, не возвращаясь в зал?
+        static bool AskAgain(bool won)
+        {
+            if (Runs.Again == null) return false;
+            try { return Runs.Again(won); }
+            catch (Exception ex) { self.Logger.LogError("Again: the other mod failed: " + ex); return false; }
+        }
+
+        /// Другой мод держит стоп-кадр после удара: не гасим экран, пока он не отпустит.
+        static IEnumerator WaitHold()
+        {
+            float waited = 0f;
+            while (waited < 40f)
+            {
+                bool hold = false;
+                try { hold = Runs.Hold != null && Runs.Hold(); } catch (Exception) { }
+                if (!hold) yield break;
+                waited += Time.unscaledDeltaTime;
+                yield return null;
+            }
+        }
+
         /// Забег начинается заново: из боя или из комнаты отдыха, без захода в Атриум.
+        /// Вне забега так же начинается заново бой от статуи.
         IEnumerator RestartRun()
         {
             Fight last = currentFight;
+            bool statue = seq == null;
             bool resting = last == null;
             if (!resting) { leaving = true; SafeAfterWin(true); }
             if (fade < 0.99f) yield return FadeTo(1f, 0.2f);
@@ -44,7 +71,7 @@ namespace SymphonyLoader
                 waited += Time.unscaledDeltaTime;
                 yield return null;
             }
-            if (gm == null || PlayerData.instance == null || seq == null) { leaving = false; yield break; }
+            if (gm == null || PlayerData.instance == null || (statue ? last == null || currentFight != last : seq == null)) { leaving = false; yield break; }
 
             if (resting) RestoreRespawn();
             else dropWritesAlso = last.Scene;
@@ -55,20 +82,25 @@ namespace SymphonyLoader
             if (HeroController.instance != null) HeroController.instance.MaxHealth();
 
             restPending = false;
-            seqIndex = 0;
-            seqHits = 0;
-            seqStart = Time.unscaledTime;
-            seqResult = "";
             hitLogs = 0;
-            fightDifficulty = RunDifficulty();
             zeroSilkNext = true;
-            Fight first = seq[0];
-            Logger.LogInfo("Run of another mod: starts over with " + first.Name);
+            if (!statue)
+            {
+                seqIndex = 0;
+                seqHits = 0;
+                seqStart = Time.unscaledTime;
+                seqResult = "";
+                seqBinds = BindMask();
+                fightDifficulty = RunDifficulty();
+            }
+            Fight first = statue ? last : seq[0];
+            string what = statue ? "Fight at the statue" : RunByOther ? "Run of another mod" : "Pantheon " + seqNumber;
+            Logger.LogInfo(what + ": starts over with " + first.Name);
             int menu = menuTicket;
             yield return StartCoroutine(StartFight(first));
             if (currentFight == first || menu != menuTicket) yield break;
 
-            Logger.LogWarning("Run of another mod: " + first.Name + " did not start, the run is over");
+            Logger.LogWarning(what + ": " + first.Name + " did not start, going back");
             currentFight = first;
             yield return StartCoroutine(ReturnToHall(0f));
         }
@@ -134,6 +166,12 @@ namespace SymphonyLoader
             /// Хорнет погибла в забеге.
             public static event Action HeroDied;
 
+            /// Вопрос другому моду на чёрном экране: после смерти в любом бою (false) и после победы у статуи (true).
+            /// Вернул true: забег или бой начинается заново сразу, без зала.
+            public static Func<bool, bool> Again;
+            /// Пока возвращает true, экран после смертельного удара не гаснет (стоп-кадр другого мода).
+            public static Func<bool> Hold;
+
             internal static readonly HashSet<string> changed = new HashSet<string>();
 
             // ---- какие бои есть ------------------------------------------------
@@ -184,6 +222,25 @@ namespace SymphonyLoader
                     GameManager gm = GameManager.SilentInstance;
                     return gm != null && !gm.IsInSceneTransition;
                 }
+            }
+
+            // ---- бой от статуи -------------------------------------------------
+
+            /// Имя боя, начатого у статуи Зала; null: такого боя сейчас нет.
+            public static string StatueFight { get { return self != null && self.seq == null && self.currentFight != null ? self.currentFight.Name : null; } }
+            /// Его сложность: 0 Attuned, 1 Ascended, 2 Radiant.
+            public static int StatueDifficulty { get { return fightDifficulty; } }
+            /// За нынешний бой отметку у статуи не ставить. Действует до конца боя.
+            public static void NoMark() { if (StatueFight != null) self.noMark = true; }
+
+            /// Начать бой от статуи заново. false: сейчас нельзя, попробовать позже.
+            public static bool RestartStatue()
+            {
+                if (StatueFight == null || self.busy || self.returning || leaving || !heroArrived) return false;
+                GameManager gm = GameManager.SilentInstance;
+                if (gm == null || gm.IsInSceneTransition) return false;
+                self.StartCoroutine(self.Run(self.RestartRun()));
+                return true;
             }
 
             // ---- запуск --------------------------------------------------------

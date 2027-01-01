@@ -7,9 +7,9 @@
 ## Установка
 
 1. Поставь BepInEx 5 для Hollow Knight: Silksong.
-2. Скачай архив `Symphony-1.0.0.zip` со страницы [Releases](../../releases).
-3. Если мод уже стоял, удали старую папку `Symphony` из `BepInEx\plugins`.
-4. Положи папку `Symphony` из архива в `Hollow Knight Silksong\BepInEx\plugins`.
+2. Скачай мод со страницы [Releases](../../releases), последнюю версию.
+3. Если мод уже стоял, удали его старый файл или папку из `BepInEx\plugins`.
+4. Положи скачанный `.dll` в `Hollow Knight Silksong\BepInEx\plugins\Symphony` (папку создай сам). Если скачал архив, положи в `plugins` папку `Symphony` из него.
 
 Мод собран на игре 1.1.33502. Боссам DLC нужна версия игры, в которой они есть.
 
@@ -27,6 +27,8 @@
 | `F6` | войти в Атриум; выйти из Атриума, боя или симфонии |
 | `B` | окно снаряжения и вериг |
 | `↑` | войти в дверь, начать бой у статуи, сесть на скамейку |
+
+Из Атриума можно выйти и пешком: зайди в красный свет слева внизу.
 
 Подсказок на экране нет: подойди к двери, статуе или скамейке и нажми `↑`.
 
@@ -64,9 +66,9 @@ A mod for Hollow Knight: Silksong. An Atrium with five symphonies (boss rushes),
 ### Install
 
 1. Install BepInEx 5 for Hollow Knight: Silksong.
-2. Download `Symphony-1.0.0.zip` from [Releases](../../releases).
-3. If you had the mod before, delete the old `Symphony` folder from `BepInEx\plugins`.
-4. Put the `Symphony` folder into `Hollow Knight Silksong\BepInEx\plugins`.
+2. Download the latest version from [Releases](../../releases).
+3. If you had the mod before, delete its old file or folder from `BepInEx\plugins`.
+4. Put the `.dll` into `Hollow Knight Silksong\BepInEx\plugins\Symphony` (create the folder). If you downloaded an archive, put its `Symphony` folder into `plugins`.
 
 Built on game version 1.1.33502. DLC bosses need a game version that has them.
 
@@ -84,6 +86,8 @@ Built on game version 1.1.33502. DLC bosses need a game version that has them.
 | `F6` | enter the Atrium; leave the Atrium, a fight or a symphony |
 | `B` | gear and bindings window |
 | `↑` | enter a door, start a fight at a statue, rest on a bench |
+
+You can also leave the Atrium on foot: walk into the red light at the bottom left.
 
 There are no hints on the screen: walk up to a door, statue or bench and press `↑`.
 

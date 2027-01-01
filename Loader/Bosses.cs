@@ -116,8 +116,8 @@ namespace SymphonyLoader
             B(39, "Dreadclaw",                     "Bay_Cave_11",            160.00f,  52.68f, "Bay Pirate Hulk Kelp Variant", 1300, false, "BAY_PIRATE_KELP"),
             B(40, "Abersham the Insatiable",       "Bay_Island_Pillars",     101.00f, 175.56f, "Bay Gull Huge", 1000, false, "BAY_GULL_BOSS"),
             // первый бой с капитаном: нападение пиратов на город в бухте (Bay_01, арена Bay_01_boss).
-            // две Моховые матери сразу (Weave_03). В GoP второй вариант статуи Моховой матери; вход и правки оттуда
-            B( 1, "Moss Mother x2",                "Weave_03",                13.41f,  20.57f, "Mossbone Mother A", 0, title: "MOSSBONE_MOTHER"),
+            // две Моховые матери сразу (Weave_03), победа только когда мертвы обе (до 1.0.1 запасной срок смотрел лишь на A). В GoP второй вариант статуи Моховой матери; вход и правки оттуда
+            B( 1, "Moss Mother x2",                "Weave_03",                13.41f,  20.57f, "Mossbone Mother A|Mossbone Mother B", 0, title: "MOSSBONE_MOTHER"),
             // босс режима Стальной души (желание «A Vassal Lost»), комната к западу от Бонгрейва. Сама комната сейв не
             // проверяет (кроме задания STEEL_SERVANT: если оно выполнено, призыва нет), мод сразу запускает призыв
             B(43, "Summoned Saviour",              "Bone_Steel_Servant",      36.00f,   6.00f, "Abyss Mass", 600, title: "ABYSS_MASS"),

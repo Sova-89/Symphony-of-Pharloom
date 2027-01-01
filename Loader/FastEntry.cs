@@ -132,13 +132,14 @@ namespace SymphonyLoader
             string was = TimeNote();
             int frames = 0, fixes = 0; float slowest = 1f, t = 0f;
             var end = new WaitForEndOfFrame();
-            while ((leaving || returning) && t < 6f)
+            while ((leaving || returning || againNow) && t < 6f)
             {
                 int n = UnslowTime(ref slowest);
                 if (n > 0) { frames++; fixes += n; }
                 yield return end;
                 t += Time.unscaledDeltaTime;
             }
+            againNow = false;
             if (fixes > 0)
                 Logger.LogInfo("Time: slow motion left by the death flash was taken off on " + frames + " frame(s) (slowest x" + slowest.ToString("0.##")
                     + "; at the cut: " + was + "); now x" + Time.timeScale.ToString("0.##"));

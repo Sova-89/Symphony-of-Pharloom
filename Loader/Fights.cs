@@ -124,7 +124,7 @@ namespace SymphonyLoader
             currentFight = null;
             SafeAfterWin(false);
             bossHms.Clear(); bossSeenAlive = false; bossWon = false; deadSince = -1f; roomRuleLogs = 0;
-            deathShownAt = -1f; wonFlashed = false;
+            deathShownAt = -1f; wonFlashed = false; partnerState = null;
             musicFree = false;   // 0.6.3: признак оставался до следующего боя, и мод снимал отсрочку музыки у комнаты под Залом
             leaving = false; fightSceneHandle = -1;
         }
@@ -284,7 +284,15 @@ namespace SymphonyLoader
             foreach (var hm in bossHms)
                 if (hm != null && (real ? !hm.GetIsDead() : hm.hp > 0)) { alive = true; break; }
             // финал сценария смерти сильнее счётчика здоровья: раз он сыгран, босс мёртв
-            if (alive && deathShownAt < 0f) { deadSince = -1f; return; }
+            if (alive && deathShownAt < 0f)
+            {
+                deadSince = -1f;
+                if (!PartnerNeverCame()) return;
+                Logger.LogWarning("Fight: one boss is dead and the other never joined, leaving anyway" + BossStatesNote());
+                bossWon = true;
+                StartCoroutine(WinAfterPause(currentFight));
+                return;
+            }
             if (deadSince < 0f) { deadSince = Time.time; return; }
             float dead = Time.time - deadSince;
             bool scripted = DeathScripted.Contains(currentFight.Name);
@@ -302,6 +310,31 @@ namespace SymphonyLoader
             if (wonFlashed) Logger.LogInfo("Fight: the death has played out, leaving (" + currentFight.Name + ")");
             else Logger.LogInfo("Fight: the boss is dead (" + currentFight.Name + ")");
             StartCoroutine(WinAfterPause(currentFight));
+        }
+
+        // Пара боссов, один мёртв. Второй в бою меняет состояния каждые пару секунд; если он PartnerWait секунд подряд
+        // стоит в одном и том же, он не вышел (первого убили раньше, чем он его позвал). Тогда уходим, иначе бой не кончится.
+        const float PartnerWait = 20f;
+        static string partnerState;
+        static float partnerSince;
+
+        bool PartnerNeverCame()
+        {
+            if (bossNames.Length < 2) return false;
+            bool oneDead = false; string now = "";
+            foreach (var hm in bossHms)
+            {
+                if (hm == null || hm.hp <= 0) { oneDead = true; continue; }
+                foreach (var f in hm.GetComponents<PlayMakerFSM>()) now += f.FsmName + ":" + f.ActiveStateName + ";";
+            }
+            return StoodStill(oneDead ? now : null, Time.time);
+        }
+
+        // state: null, пока живы оба
+        internal static bool StoodStill(string state, float now)
+        {
+            if (state == null || state != partnerState) { partnerState = state; partnerSince = now; return false; }
+            return now - partnerSince >= PartnerWait;
         }
 
         // Мод уже уводит героя из боя: ударить его больше нельзя (AfterDeath.cs). До этого, пока босс доигрывает смерть,
@@ -555,6 +588,7 @@ namespace SymphonyLoader
             var hero = HeroController.instance;
             if (hero != null) hero.RelinquishControl();   // герой больше не слушается кнопок
             PlayerData.instance.isInvincible = true;      // и его нельзя ударить
+            yield return StartCoroutine(WaitHold());      // стоп-кадр другого мода (EncoreLink.cs)
             // Как в GoP: вспышка удара 0,2 с, сразу чёрный экран, Зал появляется сразу в полную яркость (без затемнения и проявления).
             // Вспышка — это начало той же заготовки смерти из игры; показываем её [Fights] DeathFlash секунд и обрываем.
             float show = Mathf.Clamp(cfgDeathFlash != null ? cfgDeathFlash.Value : DeathFlashWait, 0f, 2.5f);
@@ -574,6 +608,16 @@ namespace SymphonyLoader
             cutReturn = true;                             // и Зал появится сразу, без проявления
             EndDeathAnimation(hero);                      // в темноте: убираем анимацию, показываем героя
             if (hero != null) hero.MaxHealth();           // и лечим
+            if (AskAgain(false))                          // другой мод просит сразу начать заново (EncoreLink.cs)
+            {
+                cutReturn = false;
+                againNow = true;
+                if (seq != null) { seqHits = 0; seqIndex = 0; }   // сразу: тот, кто просил, уже считает новую попытку
+                if (hero != null) hero.RegainControl();
+                yield return StartCoroutine(RestartRun());
+                if (PlayerData.instance != null) PlayerData.instance.isInvincible = false;
+                yield break;
+            }
             yield return StartCoroutine(ReturnToHall(0f));
             PlayerData.instance.isInvincible = false;
         }

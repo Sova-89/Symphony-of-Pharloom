@@ -184,6 +184,7 @@ namespace SymphonyLoader
             var p = self;
             if ((object)p == null || p.currentFight == null) return;
             if (p.seq != null) return;   // победа внутри пантеона статую в Зале не отмечает: отметка у пантеона своя (Pantheon.cs)
+            if (p.noMark) { p.Logger.LogInfo("Difficulty: " + p.currentFight.Name + " beaten with the settings of another mod, no mark"); return; }
             int slot = SlotNow();
             bool fresh = MarkBeaten(beaten, slot, p.currentFight.Name, fightDifficulty);
             if (fresh) SaveProgress();

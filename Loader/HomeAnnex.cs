@@ -1,5 +1,5 @@
 // HomeAnnex.cs: второй колокол у дома Хорнет в Звонвилле. Внутри зеркало: Хорнет играет перед ним, шёлк в раме
-// светлеет и утягивает её в воспоминание, то есть в Атриум. Клавиша входа ([Keys] Atrium) работает как раньше.
+// светлеет, она теряет сознание и приходит в себя в Атриуме (HomeFaint.cs). Клавиша входа ([Keys] Atrium) работает как раньше.
 //
 // Файлы и сейв игры не меняются: пристройка ставится в загруженную комнату и пропадает вместе с ней.
 // Сначала проверяем, что комната такая, какую мы знаем, потом меняем. Любая ошибка: все правки откатываются,
@@ -24,7 +24,7 @@ namespace SymphonyLoader
         // Проход и комната, в координатах сцены. Пол дома на высоте 6.
         internal const float HomeDoorTop = 9f;          // низ потолка прохода: ниже подставки у кадки (8,96), выше Хорнет
         internal const float HomeWallX = 31.5f;         // стена между домом и пристройкой кончается здесь
-        internal const float HomeMirrorX = 35.6f, HomeMirrorY = 9.05f, HomeMirrorW = 3.75f, HomeGlassY = 9.68f;
+        internal const float HomeMirrorX = 35.6f, HomeMirrorY = 8.63f, HomeMirrorW = 3.25f, HomeGlassY = 9.17f;
         internal const float HomeCameraX = 35.7f;
 
         // Рамка, нарисованная для дома и пристройки разом: левый край, низ, ширина, высота (MASK в pack_home_art.py)
@@ -450,11 +450,17 @@ namespace SymphonyLoader
             // Хорнет опускает инструмент до входа: иначе «занята игрой» попало бы в снимок сейва (Session.cs).
             // Тем же событием игра прекращает музыку при смене комнаты (HeroController.LeavingScene).
             if (HeroPerformanceRegion.IsPerforming) EventRegister.SendEvent(EventRegisterEvents.FsmCancel);
+            int menu = menuTicket;
+            yield return StartCoroutine(HomeFall());
+            if (menu != menuTicket) { HomeAwake("left to the menu"); yield break; }
             float t = 0f;
             while (t < 1f && (HeroPerformanceRegion.IsPerforming || (PlayerData.instance != null && PlayerData.instance.disablePause)))
             { t += Time.unscaledDeltaTime; yield return null; }
             if (t >= 1f) Logger.LogWarning("Home: Hornet is still playing, entering anyway");
+            homeFaint = true;            // в Атриуме Хорнет очнётся лёжа (HomeFaint.cs, зовёт Enter)
             yield return StartCoroutine(Enter());
+            homeFaint = false;
+            HomeAwake("entered");        // не вошли: управление всё равно возвращаем
         }
     }
 
@@ -468,13 +474,13 @@ namespace SymphonyLoader
         internal Action LateCheck;
 
         Plugin plugin;
-        SpriteRenderer veil, glass;
+        SpriteRenderer veil, glass, shade;
         readonly List<SpriteRenderer> lights = new List<SpriteRenderer>();
         readonly List<Color> lightTint = new List<Color>();
         readonly List<LineRenderer> threads = new List<LineRenderer>();
         readonly Vector3[] line = new Vector3[14];
         Material threadMat;
-        float charge, dark = 1f, age;
+        float charge, dark = 1f, age, hold = 1f;   // hold: 1 нити держат Хорнет, 0 отпустили
         bool gone, entering;
 
         internal void Fill(Plugin p, Dictionary<string, SpriteRenderer> art, SpriteRenderer frame)
@@ -500,10 +506,12 @@ namespace SymphonyLoader
             Pic("jar_b", frame, 39.5f, 7.75f, 0.95f, 1.05f, 0f, white);
             Pic("glow", frame, 34.6f, 10f, 2f, 11f, 12f, new Color(0.85f, 0.62f, 0.52f, 0.16f));   // тёплый свет, как дымка в доме
 
+            shade = Pic("veil", frame, 37.6f, 10.7f, 0.75f, 13.6f, 14.6f, new Color(1f, 1f, 1f, 0f));   // пока Хорнет играет, комната за зеркалом темнеет
+            Pic("glow", frame, Plugin.HomeMirrorX, 6.3f, 0.62f, 4.6f, 4.6f, new Color(0f, 0f, 0f, 0.5f));   // тень под зеркалом
             Pic("mirror", frame, Plugin.HomeMirrorX, Plugin.HomeMirrorY, 0.6f, Plugin.HomeMirrorW, 0f, white);
             glass = Pic("mirror_on", frame, Plugin.HomeMirrorX, Plugin.HomeMirrorY, 0.59f, Plugin.HomeMirrorW, 0f, new Color(1f, 1f, 1f, 0f));
-            Light(Pic("glow", frame, Plugin.HomeMirrorX, 9.2f, 1.2f, 10f, 10f, new Color(0.95f, 0.32f, 0.28f, 0.6f)));
-            Light(Pic("glow", frame, Plugin.HomeMirrorX, Plugin.HomeGlassY, 0.4f, 5.4f, 5.4f, new Color(1f, 0.68f, 0.62f, 0.5f)));
+            Light(Pic("glow", frame, Plugin.HomeMirrorX, Plugin.HomeGlassY, 0.7f, 8.8f, 8.8f, new Color(0.95f, 0.32f, 0.28f, 0.38f)));
+            Light(Pic("glow", frame, Plugin.HomeMirrorX, Plugin.HomeGlassY, 0.4f, 4f, 4f, new Color(1f, 0.7f, 0.64f, 0.2f)));
 
             // уступ колокола справа уходит в темноту мягко
             Pic("glow", frame, 40.6f, 9.5f, -0.7f, 5.4f, 5.6f, new Color(0f, 0f, 0f, 1f));
@@ -581,8 +589,9 @@ namespace SymphonyLoader
 
             if (entering)   // светится до смены комнаты; войти не вышло: зеркало гаснет и ждёт снова
             {
+                hold = Mathf.MoveTowards(hold, 0f, dt / 0.6f);   // Хорнет падает: шёлк её отпускает
                 Show(at);
-                if (plugin.HomeMayEnter()) { entering = false; charge = 0f; }
+                if (plugin.HomeMayEnter()) { entering = false; charge = 0f; hold = 1f; }
                 return;
             }
 
@@ -605,6 +614,7 @@ namespace SymphonyLoader
         {
             float k = charge * charge * (3f - 2f * charge);
             glass.color = new Color(1f, 1f, 1f, k);
+            shade.color = new Color(1f, 1f, 1f, 0.55f * k);
             float beat = 1f + 0.08f * Mathf.Sin(age * 9f);
             for (int i = 0; i < lights.Count; i++) { var c = lightTint[i]; c.a = Mathf.Clamp01(c.a * k * beat); lights[i].color = c; }
             // нити выходят из зеркала одна за другой и дотягиваются до Хорнет
@@ -615,7 +625,7 @@ namespace SymphonyLoader
                 l.enabled = grow > 0f;
                 if (grow <= 0f) continue;
                 float a = i * 2.4f;
-                var from = new Vector3(Plugin.HomeMirrorX + 0.95f * Mathf.Cos(a), Plugin.HomeGlassY + 0.95f * Mathf.Sin(a), 0.38f);
+                var from = new Vector3(Plugin.HomeMirrorX + 0.28f * Mathf.Cos(a), Plugin.HomeGlassY + 0.28f * Mathf.Sin(a), 0.38f);
                 var to = new Vector3(hero.x + 0.55f * Mathf.Sin(i * 1.7f), hero.y - 0.7f + 0.17f * i, -0.02f);
                 float bend = 0.75f * Mathf.Sin(i * 3.1f + age * 1.6f);
                 for (int j = 0; j < line.Length; j++)
@@ -624,7 +634,7 @@ namespace SymphonyLoader
                     line[j] = Vector3.Lerp(from, to, t) + new Vector3(0f, bend * Mathf.Sin(Mathf.PI * t), 0f);
                 }
                 l.SetPositions(line);
-                var tint = new Color(1f, 0.93f, 0.89f, 0.75f * grow);
+                var tint = new Color(1f, 0.93f, 0.89f, 0.6f * grow * hold);
                 l.startColor = tint; l.endColor = new Color(tint.r, tint.g, tint.b, tint.a * 0.6f);
             }
         }

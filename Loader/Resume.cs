@@ -55,6 +55,9 @@ namespace SymphonyLoader
 
         void OnApplicationQuit()
         {
+            // Вылет при закрытии (ошибка игры): неотпущенная заморозка времени доживает до выгрузки, и её финализатор зовёт
+            // Time.timeScale, когда Unity уже выгружен. Из пустого списка ей удалять нечего, и к Unity она не обращается.
+            (fTimeControls?.GetValue(null) as IList)?.Clear();
             if (session) MarkResume("game closed inside the mod", SlotNow());
         }
 

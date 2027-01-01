@@ -71,12 +71,12 @@ namespace SymphonyLoader
                 { "Fourth Chorus", s => TempPlat(s, 76.89f, 4.9f) },
                 { "Savage Beastfly (Far Fields)", s => TempPlat(s, 76.89f, 4.9f) },
                 { "Crust King Khann", s => TempPlat(s, 54.93f, 548.7f) },
-                // невидимые стены, чтобы не сбежать с арены; держат только героиню, капитан проходит насквозь (края — зона камеры боя CameraLockArea B: x 92..135.9)
-                { "Captain Blueblood (Bay)", s => { Wall(s, "Symphony Arena Wall L", 91.5f, 15f, HeroWall); Wall(s, "Symphony Arena Wall R", 136.4f, 15f, HeroWall); } },
+                // невидимые стены, чтобы не сбежать с арены; держат только героиню, капитан проходит насквозь (слева до уступа за водой, справа на палубе лодки; камера в комнате по x не зажата)
+                { "Captain Blueblood (Bay)", s => { Wall(s, "Symphony Arena Wall L", 81.85f, 15f, HeroWall); Wall(s, "Symphony Arena Wall R", 167.92f, 15f, HeroWall); } },
                 // вход в арену: каменная дверь (x 41.1..44.6) падает только через полсекунды, до неё успевали убежать. Стена стоит с загрузки
                 { "Summoned Saviour", s => Wall(s, "Symphony Arena Wall R", 41.7f, 10f, HeroWall) },
                 // упал со столба — урон и назад на арену (арена: CamLock Boss x 95.5..121.3, пол ≈ 174.3)
-                { "Abersham the Insatiable", s => HazardFloor(s, "Symphony Fall Hazard", 108.4f, 168.5f, 120f) },
+                { "Abersham the Insatiable", s => HazardFloor(s, "Symphony Fall Hazard", 108.4f, 162.92f, 120f) },
             };
 
         // Что сделать, когда герой прибыл

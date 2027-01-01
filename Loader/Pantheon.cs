@@ -262,6 +262,7 @@ namespace SymphonyLoader
                 yield break;
             }
             if (seq != null) SequenceWon();
+            else if (AskAgain(true)) { yield return StartCoroutine(RestartRun()); yield break; }   // EncoreLink.cs
             yield return StartCoroutine(ReturnToHall(0f));
         }
 

@@ -20,7 +20,7 @@ namespace SymphonyLoader
     [BepInPlugin("sova.symphony.loader", "Symphony Loader", Plugin.Ver)]
     public partial class Plugin : BaseUnityPlugin
     {
-        internal const string Ver = "1.0.0";
+        internal const string Ver = "1.0.8";
         const string BundleFile = "symphony_rooms";
         const string SceneAtrium = "SymphonyAtrium";
         const string SceneHall = "SymphonyHall";
@@ -113,11 +113,7 @@ namespace SymphonyLoader
             InitBinds();
             InitCogFlies();      // выпущенные мушки идут в следующий бой пантеона (CogFlies.cs)
             InitDifficulty();    // три сложности у статуй (Difficulty.cs)
-            // CameraController не выключаем (у него есть OnDisable, но нет OnEnable: после выключения он ломается).
-            // Вместо этого после его LateUpdate ставим камеру на героя, пока мы в комнате.
-            new Harmony("sova.symphony.loader").Patch(
-                AccessTools.Method(typeof(CameraController), "LateUpdate"),
-                postfix: new HarmonyMethod(typeof(Plugin), nameof(CameraPostfix)));
+            InitRoomCamera(new Harmony("sova.symphony.loader"));   // камера в комнатах мода (RoomCamera.cs)
             cfgZeroSilk = Config.Bind("Fights", "ZeroSilkAtStart", true,
                 "Бой из Зала и пантеон начинаются с пустой катушкой шёлка. true (по умолчанию): шёлк обнуляется. false: с каким шёлком пришёл, с таким и начинаешь");
             InitFallRescue();                                      // падение из комнаты мода (TimeGuard.cs)
@@ -161,32 +157,6 @@ namespace SymphonyLoader
                 Logger.LogInfo("Settings: old keys removed from the settings file: " + string.Join(", ", names.ToArray()));
             }
             catch (Exception e) { Logger.LogWarning("Settings: could not remove old keys: " + e.Message); }
-        }
-
-        public static void CameraPostfix(CameraController __instance)
-        {
-            if (self == null || !self.inRoom) return;
-            var hero = HeroController.instance;
-            if (hero == null) return;
-            var p = hero.transform.position;
-            var t = __instance.transform;
-            float x = p.x, y = p.y + 1f;
-            if (self.hasCamBounds)
-            {
-                var cam = __instance.GetComponent<Camera>();
-                if (cam == null) cam = Camera.main;
-                if (cam != null)
-                {
-                    float halfH, halfW;
-                    if (cam.orthographic) halfH = cam.orthographicSize;
-                    else halfH = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * Mathf.Abs(t.position.z);
-                    halfW = halfH * cam.aspect;
-                    var b = self.camBounds;
-                    x = (b.width <= halfW * 2f) ? b.center.x : Mathf.Clamp(x, b.xMin + halfW, b.xMax - halfW);
-                    y = (b.height <= halfH * 2f) ? b.center.y : Mathf.Clamp(y, b.yMin + halfH, b.yMax - halfH);
-                }
-            }
-            t.position = new Vector3(x, y, t.position.z);
         }
 
         // Поток воздуха как в самой игре: зайдя в зону Wind_N, говорим герою «ты в восходящем потоке» (EnterUpdraft),
@@ -330,6 +300,7 @@ namespace SymphonyLoader
             }
             if (near == null) return;
             if (near.Name == "Door_Next") { RestDoorNext(); return; }   // дверь комнаты отдыха: просто зайти
+            if (near.Name == "Door_Exit" && exitWalk) { OnDoor(near.Name); return; }   // выход из Атриума: просто зайти в свет (ExitPath.cs)
             if (Input.GetKeyDown(keyDoor.Value) || upPressed) OnDoor(near.Name);
         }
 
@@ -428,7 +399,9 @@ namespace SymphonyLoader
     HallMusicOff();   // комната босса поставит свою музыку
     currentFight = f;
     if (seq != null) seqBinds &= BindMask();   // веригу сняли по дороге: этот забег её не засчитает (DoorBinds.cs)
-    yield return FadeTo(1f, 0.3f);
+    noMark = false;
+    if (againNow && fade >= 0.99f) yield return null;   // бой заново сразу после смерти: экран уже тёмный, не ждём (EncoreLink.cs)
+    else yield return FadeTo(1f, 0.3f);
     inRoom = false;
     doors.Clear(); gears.Clear();
     StopWind(); winds.Clear();
@@ -490,6 +463,7 @@ void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         tp.isADoor = true;
         tp.OnDoorEnter = new UnityEvent();
         tp.Activate();
+        againNow = false;
         Logger.LogInfo("Fight: scene " + scene.name + " loaded, entry gate made at " + entry);
         StartCoroutine(FadeTo(0f, 0.5f));
         FightSceneReady(scene);
@@ -584,7 +558,9 @@ void OnSceneLoaded(Scene scene, LoadSceneMode mode)
                 yield break;
             }
             yield return null;
-            yield return FadeTo(0f, 0.3f);
+            if (homeFaint) yield return StartCoroutine(HomeWake());   // вошли через зеркало: Хорнет приходит в себя (HomeFaint.cs)
+            else yield return FadeTo(0f, 0.3f);
+            if (menu != menuTicket) yield break;
             Logger.LogInfo("Atrium: entered, hero at " + (HeroController.instance.transform.position - Offset) + " (was " + savedHeroPos + " in " + returnScene + ")");
             StartCoroutine(Watch());
         }

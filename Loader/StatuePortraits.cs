@@ -78,8 +78,8 @@ namespace SymphonyLoader
                 new Extra { Rec = "Coral Flyer", X = -1.12f, Y = 5.26f, K = 0.72f, Flip = true },
                 new Extra { Rec = "Coral Warrior", X = -0.18f, Y = 2.79f, K = 0.72f, Flip = true },
                 new Extra { Rec = "Coral Flyer Throw", X = 1.83f, Y = 3.88f, K = 0.72f, Flip = true } } } },
-            // вторые варианты: капитан с командой из волн Bay_01_boss, Лейс на цветочном поле Song_Tower_01
-            { "Captain Blueblood (Bay)", new Group { K = 0.9f, Extras = new[] {
+            // капитан в последнем бою зовёт команду, в бухте дерётся один (волны мод пропускает); Лейс на цветочном поле Song_Tower_01
+            { "Captain Blueblood", new Group { K = 0.9f, Extras = new[] {
                 new Extra { Rec = "Pirate Hookfly", X = -3f, Y = 3.7f, K = 0.75f },
                 new Extra { Rec = "Pirate Fly", X = 3.1f, Y = 3f, K = 0.75f },
                 new Extra { Rec = "Pirate Hookshot", X = -2.3f, Y = -1.33f, K = 0.62f, Flip = true } } } },

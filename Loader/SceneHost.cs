@@ -320,8 +320,11 @@ namespace SymphonyLoader
             if (sceneName == SceneHall) BuildPortraits(scene);             // StatuePortraits.cs: фигуры боссов из журнала игры
             if (sceneName == SceneAtrium) BuildDoorBacks(scene);           // DoorBackdrop.cs: фон из жгутов шёлка и когти за дверями
             if (sceneName == SceneAtrium) BuildDoorBinds(scene);           // DoorBinds.cs: вериги, с которыми пройдены симфонии
+            exitWalk = false;
+            if (sceneName == SceneAtrium) BuildExitPath(scene);            // ExitPath.cs: выход без двери, в красный свет
             if (PlaceBench()) doors.RemoveAll(d => d.Name == "Bench");   // SpaPool.cs: настоящая скамейка на маркер Bench
             if (sceneName == SceneRest) RestRoomLoaded();
+            RoomCameraBuilt(scene);   // RoomCamera.cs
             HallMusicOn(sceneName);
             Logger.LogInfo("Room " + sceneName + ": spawn=" + how + " " + (spawnWorld - Offset)
                 + " camBounds=" + hasCamBounds + " interactables=" + doors.Count + " gears=" + gears.Count);
@@ -508,7 +511,7 @@ namespace SymphonyLoader
             Logger.LogInfo("Rooms: " + sceneName + " took " + ((loadMarks[loadMarks.Count - 1].Value - loadMarks[0].Value) * 1000f).ToString("0") + " ms; by step, ms: " + LoadMarksNote()
                 + "; entry pauses of the game skipped: " + entryWaitsCut + "; " + "time x" + Time.timeScale.ToString("0.##"));
             var cc = GameCameras.instance != null ? GameCameras.instance.cameraController : null;
-            if (cc != null) CameraPostfix(cc);
+            if (cc != null) { RoomCameraLimits(cc); RoomCameraSnap(cc); }   // RoomCamera.cs
             loadOk = true;
         }
 
